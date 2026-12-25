@@ -1,0 +1,36 @@
+{
+	"schemaVersion": 1,
+	"id": "flashbackmcp",
+	"version": "${version}",
+	"name": "Flashback MCP",
+	"description": "Exposes Flashback as a local MCP server so AI models can analyze replays, plan camera work and export videos.",
+	"authors": [
+		"DUzzL"
+	],
+	"license": "GPL-3.0-or-later",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"io.github.duzzl.flashbackmcp.FlashbackMcpClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "flashbackmcp.client.mixins.json",
+			"environment": "client"
+		},
+		{
+			"config": "flashbackmcp.flashback.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=25",
+		"fabric-api": "*",
+		"duzzl-mcp-core": ">=${mcp_core_version} <2",
+		"duzzl-replay-core": ">=${mcp_core_version} <2",
+		"flashback": ">=${flashback_version}"
+	}
+}

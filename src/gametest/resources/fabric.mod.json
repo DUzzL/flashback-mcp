@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "flashbackmcp-gametest",
+  "version": "1.0.0",
+  "name": "Flashback MCP game tests",
+  "license": "GPL-3.0-or-later",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "io.github.duzzl.flashbackmcp.gametest.RecordReplayGameTest"
+    ]
+  },
+  "depends": {
+    "flashbackmcp": "*",
+    "flashback": "*"
+  }
+}

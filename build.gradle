@@ -1,0 +1,117 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+	// MCP Core, published to the local Maven repository from its own repository.
+	exclusiveContent {
+		forRepository {
+			mavenLocal()
+		}
+		filter {
+			includeGroup 'io.github.duzzl.mcpcore'
+		}
+	}
+}
+
+dependencies {
+	// Minecraft 26.x is unobfuscated: plain configurations, no remapping.
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Shared libraries (MCP server, tools, jobs, config; replay analysis, briefs, shots, projects), shipped inside the mod jar.
+	implementation include("io.github.duzzl.mcpcore:mcp-core:${project.mcp_core_version}")
+	implementation include("io.github.duzzl.mcpcore:replay-core:${project.mcp_core_version}")
+
+	// Required at runtime and linked against through integration/ only.
+	// Flashback is "all rights reserved": never `include` it, never copy its code.
+	implementation "maven.modrinth:flashback:${project.flashback_version_id}"
+
+	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+fabricApi {
+	// Client game tests (src/gametest): a real client that records a Flashback replay and drives Flashback MCP.
+	// Run with ./gradlew runClientGameTest (opens a game window; game dir build/run/clientGameTest).
+	configureTests {
+		createSourceSet = true
+		modId = "flashbackmcp-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+def gameTestPort = providers.environmentVariable('FLASHBACKMCP_PORT').orElse('25612')
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+	// Recordings and other results the game tests produce are copied here (ignored by git).
+	environment 'FLASHBACKMCP_TESTDATA', file('run/testdata').absolutePath
+	// Own port so a running game (default 25596) does not collide with the test client.
+	environment 'FLASHBACKMCP_PORT', gameTestPort.get()
+}
+
+processResources {
+	def props = [
+		version          : project.version,
+		minecraft_version: project.minecraft_version,
+		loader_version   : project.loader_version,
+		mcp_core_version : project.mcp_core_version,
+		flashback_version: project.flashback_version,
+	]
+	inputs.properties props
+
+	filesMatching('fabric.mod.json') {
+		expand props
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+test {
+	useJUnitPlatform()
+	// GametestRecordingTest reads the recording of the last client game test, if there is one.
+	inputs.files(fileTree('run/testdata')).withPropertyName('gametestRecording').withPathSensitivity(PathSensitivity.RELATIVE)
+	// Opt-in local checks, e.g. -Dflashbackmcp.smokeReplay=<path to a Flashback replay .zip>
+	def localProps = System.getProperties().findAll { it.key.toString().startsWith('flashbackmcp.') }
+	inputs.property 'flashbackmcpProps', localProps.toString()
+	systemProperties localProps
+}
+
+jar {
+	def projectName = project.name
+	inputs.property 'projectName', projectName
+
+	from('LICENSE') {
+		rename { "${it}_${projectName}" }
+	}
+}

@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"package": "io.github.duzzl.flashbackmcp.integration.mixin.flashback",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ExportDoneWindowMixin",
+		"ExportJobCancelMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}
