@@ -1,3 +1,5 @@
+<img src="src/main/resources/assets/flashbackmcp/icon.png" alt="Flashback MCP icon" width="128">
+
 # Flashback MCP
 
 A Fabric addon for Minecraft 26.4 that turns [Flashback](https://modrinth.com/mod/flashback) into a local MCP server. An AI model connected through any MCP client can find your Flashback replays, analyze what happened in them, look at places, plan camera shots and export finished videos with Flashback. You decide how much it may do without asking you.
