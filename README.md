@@ -6,7 +6,7 @@ A Fabric addon for Minecraft 26.4 that turns [Flashback](https://modrinth.com/mo
 
 It is the sibling of Replay MCP, which does the same for ReplayMod on Minecraft 26.3. Tool names are the same where the meaning is the same.
 
-**Status:** all planned features are implemented and were checked in a real client. Nothing has been released yet; build the jar from source.
+**Status:** all planned features are implemented and were checked in a real client. Released versions are on the [releases page](https://github.com/DUzzL/flashback-mcp/releases); you can also build the jar from source.
 
 ## Requirements
 
@@ -26,7 +26,7 @@ Replays must be recorded with Minecraft 26.4. Flashback cannot play recordings o
 ## Install
 
 1. Install Fabric Loader, Fabric API and Flashback for Minecraft 26.4.
-2. Put `flashback-mcp-<version>.jar` into the `mods` folder.
+2. Put `flashback-mcp-<version>.jar` (from the [releases page](https://github.com/DUzzL/flashback-mcp/releases)) into the `mods` folder.
 3. Start the game once. Flashback MCP creates `config/flashbackmcp.json` and starts the MCP server at `http://127.0.0.1:25596/mcp` (the game log says `MCP server listening on ...`).
 4. To render plans that need several parts, install ffmpeg (for example `brew install ffmpeg`) or set `paths.ffmpegPath`.
 5. Turn off pause on lost focus (press F3+P in game, or set `pauseOnLostFocus:false` in `options.txt`): a paused game stops Flashback's replay, so seeks, previews and exports would wait while you type in your MCP client.
