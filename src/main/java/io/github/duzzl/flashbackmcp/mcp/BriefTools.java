@@ -178,7 +178,7 @@ public final class BriefTools {
 				false, this::setBrief));
 
 		registry.tool(new Tool("clear_brief", "Clear brief",
-				"Removes the project's brief and its approval. Without a brief, render uses the project's shot plan (all "
+				"Removes the project's brief, its approval and the approvals of the shots. Without a brief, render uses the project's shot plan (all "
 						+ "replays) and the settings passed to render.",
 				Schema.object().build(), false, args -> {
 					SpatialTools.Context context = spatial.context();
@@ -308,6 +308,9 @@ public final class BriefTools {
 				LOGGER.warn("Clearing an unreadable brief: {}", e.getMessage());
 			}
 			approvals.withdrawBrief();
+			// The shots were approved with the brief's settings (hidden things, daytime, output format).
+			approvals.shots.clear();
+			approvals.shotHashes.clear();
 			approvals.save(approvalsFile);
 			return Files.deleteIfExists(briefFile);
 		}

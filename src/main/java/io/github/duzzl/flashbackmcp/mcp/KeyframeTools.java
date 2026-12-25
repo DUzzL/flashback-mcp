@@ -20,6 +20,7 @@ import io.github.duzzl.mcpcore.tools.ToolException;
 import io.github.duzzl.mcpcore.tools.ToolResult;
 import io.github.duzzl.replaycore.control.ControlMode;
 import io.github.duzzl.replaycore.project.ProjectStore;
+import io.github.duzzl.replaycore.project.SafePaths;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -274,6 +275,12 @@ public final class KeyframeTools {
 		if (end <= start) {
 			throw new ToolException("end_seconds must be after start_seconds");
 		}
+		String name = args.has("name") ? args.get("name").getAsString()
+				: "export-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT));
+		String nameProblem = SafePaths.checkName("Output name", name);
+		if (nameProblem != null) {
+			throw new ToolException(nameProblem);
+		}
 		RenderOptions options = renderOptions(args);
 		String problem = options.validate();
 		if (problem != null) {
@@ -292,8 +299,6 @@ public final class KeyframeTools {
 				.orElseThrow(() -> new ToolException("The open replay is not a project working copy."));
 		Path expectedFile = state.file();
 		UUID expectedUuid = state.replayUuid();
-		String name = args.has("name") ? args.get("name").getAsString()
-				: "export-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT));
 		try {
 			Job job = jobs.submit("export", "Export " + start / TPS + "-" + end / TPS + " s of " + expectedFile.getFileName(), context -> bridge.exclusive(() -> {
 				requireAutonomousForExport();

@@ -33,7 +33,8 @@ public final class Ffmpeg {
 
 	/** The executable to use: {@code paths.ffmpegPath}, else Homebrew/system locations, else ffmpeg on PATH. */
 	public static String locate(String configured) {
-		return locate(configured, System.getenv("PATH"), WELL_KNOWN, System.getProperty("os.name", ""), Files::isExecutable);
+		return locate(configured, System.getenv("PATH"), WELL_KNOWN, System.getProperty("os.name", ""),
+				file -> Files.isRegularFile(file) && Files.isExecutable(file));
 	}
 
 	/**
@@ -61,7 +62,8 @@ public final class Ffmpeg {
 					continue;
 				}
 				try {
-					Path candidate = Path.of(dir.strip()).resolve(name);
+					// Windows accepts folders in quotes here.
+					Path candidate = Path.of(windows ? dir.replace("\"", "").strip() : dir.strip()).resolve(name);
 					if (executable.test(candidate)) {
 						return candidate.toString();
 					}
@@ -158,7 +160,8 @@ public final class Ffmpeg {
 	private static String tail(Path file) throws IOException {
 		long size = Files.size(file);
 		if (size <= MAX_OUTPUT) {
-			return Files.readString(file, StandardCharsets.UTF_8);
+			// Not Files.readString: messages of the system can be in another encoding, which it refuses.
+			return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
 		}
 		try (var channel = Files.newByteChannel(file)) {
 			channel.position(size - MAX_OUTPUT);

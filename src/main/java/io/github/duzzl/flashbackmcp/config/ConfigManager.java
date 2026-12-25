@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -88,6 +89,12 @@ public final class ConfigManager {
 			FlashbackMcpConfig.Paths paths = config.paths;
 			if (paths.projectsDir == null || paths.projectsDir.isBlank()) {
 				warnings.add("paths.projectsDir must not be empty, using " + defaults.paths.projectsDir);
+				paths.projectsDir = defaults.paths.projectsDir;
+			}
+			try {
+				Path.of(paths.projectsDir);
+			} catch (InvalidPathException e) {
+				warnings.add("paths.projectsDir is not a valid path (" + e.getReason() + "), using " + defaults.paths.projectsDir);
 				paths.projectsDir = defaults.paths.projectsDir;
 			}
 			if (paths.ffmpegPath == null) {

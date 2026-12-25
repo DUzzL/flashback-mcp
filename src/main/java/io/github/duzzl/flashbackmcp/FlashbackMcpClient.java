@@ -17,6 +17,7 @@ import io.github.duzzl.flashbackmcp.mcp.ReplayTools;
 import io.github.duzzl.flashbackmcp.mcp.ShotTools;
 import io.github.duzzl.flashbackmcp.mcp.SpatialTools;
 import io.github.duzzl.flashbackmcp.project.FlashbackReplays;
+import io.github.duzzl.mcpcore.text.PathScrubber;
 import io.github.duzzl.replaycore.project.BusyFiles;
 import io.github.duzzl.replaycore.project.ProjectException;
 import io.github.duzzl.replaycore.project.ProjectStore;
@@ -49,6 +50,8 @@ public final class FlashbackMcpClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		// Internal error texts for the model do not show the game directory.
+		PathScrubber.hide(FabricLoader.getInstance().getGameDir(), "<game dir>");
 		ConfigManager manager = new ConfigManager(FabricLoader.getInstance().getConfigDir().resolve(ConfigManager.FILE_NAME));
 		config = manager.loadOrCreate();
 		int port = ConfigManager.portOverride(System.getenv(ConfigManager.PORT_ENV), config.server.port);
@@ -92,8 +95,8 @@ public final class FlashbackMcpClient implements ClientModInitializer {
 				RenderInstance.register();
 			}
 		} catch (IOException e) {
-			LOGGER.error("MCP server disabled: could not listen on 127.0.0.1:{} ({}). Is the port in use? "
-					+ "Change server.port in config/{} and restart.", port, e.getMessage(), ConfigManager.FILE_NAME);
+			LOGGER.error("MCP server disabled: could not listen on 127.0.0.1:{} ({}). If another program or a second "
+					+ "game uses the port, change server.port in config/{} and restart.", port, e.getMessage(), ConfigManager.FILE_NAME);
 			shutdown();
 		} catch (RuntimeException | LinkageError e) {
 			LOGGER.error("MCP server disabled: failed to start", e);

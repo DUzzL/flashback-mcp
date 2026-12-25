@@ -26,6 +26,8 @@ public final class ChunkCache {
 	public static final int MAX_FILES = 100_000;
 	/** Inflated size of one cache file at most (it is held in memory while used). */
 	public static final int MAX_FILE_BYTES = 1024 * 1024 * 1024;
+	/** Inflated size of all cache files together at most; a small archive could otherwise inflate to terabytes. */
+	public static final long MAX_TOTAL_BYTES = 32L * 1024 * 1024 * 1024;
 	private static final int STREAM_BUFFER_BYTES = 64 * 1024;
 
 	private final ZipFile zip;
@@ -37,9 +39,19 @@ public final class ChunkCache {
 	private int count;
 	/** Entry counts validated by {@link #validateAll(BooleanSupplier)}. */
 	private Map<Integer, Integer> validatedCounts;
+	/** Inflated size of the files validated so far. */
+	private long inflatedBytes;
+
+	private final long maxTotalBytes;
 
 	ChunkCache(ZipFile zip) {
+		this(zip, MAX_TOTAL_BYTES);
+	}
+
+	/** @param maxTotalBytes instead of {@link #MAX_TOTAL_BYTES} */
+	ChunkCache(ZipFile zip, long maxTotalBytes) {
 		this.zip = zip;
+		this.maxTotalBytes = maxTotalBytes;
 	}
 
 	/** Whether the index can exist at all (not whether the file holds it). */
@@ -66,6 +78,7 @@ public final class ChunkCache {
 	 */
 	public synchronized ValidationResult validateAll(BooleanSupplier cancelled, int expectedPacketId) throws InterruptedException {
 		Map<Integer, Integer> counts = new HashMap<>();
+		inflatedBytes = 0;
 		int errors = 0;
 		String firstError = null;
 		Enumeration<? extends ZipEntry> entries = zip.entries();
@@ -198,6 +211,10 @@ public final class ChunkCache {
 				totalBytes += read;
 				if (totalBytes > MAX_FILE_BYTES) {
 					throw new IOException("A chunk cache file of the replay is larger than " + (MAX_FILE_BYTES >> 20) + " MiB uncompressed");
+				}
+				inflatedBytes += read;
+				if (inflatedBytes > maxTotalBytes) {
+					throw new IOException("The chunk cache files of the replay are larger than " + (maxTotalBytes >> 20) + " MiB uncompressed");
 				}
 				crc.update(buffer, 0, read);
 				int offset = 0;

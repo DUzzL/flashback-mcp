@@ -3,6 +3,7 @@ package io.github.duzzl.flashbackmcp.mcp;
 import io.github.duzzl.flashbackmcp.integration.ClientThread;
 import io.github.duzzl.flashbackmcp.integration.ExportBridge;
 import io.github.duzzl.mcpcore.jobs.JobContext;
+import io.github.duzzl.replaycore.project.FileRetention;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -11,7 +12,6 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Comparator;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -245,11 +245,8 @@ final class ExportRunner {
 	static void deleteOutput(Path output) {
 		try {
 			if (Files.isDirectory(output, LinkOption.NOFOLLOW_LINKS)) {
-				try (Stream<Path> files = Files.walk(output)) {
-					for (Path path : files.sorted(Comparator.reverseOrder()).toList()) {
-						Files.deleteIfExists(path);
-					}
-				}
+				// Never enters links or Windows junctions.
+				FileRetention.deleteTree(output);
 			} else {
 				Files.deleteIfExists(output);
 			}

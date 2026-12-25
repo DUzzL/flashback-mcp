@@ -413,6 +413,21 @@ class FlashbackReaderTest {
 	}
 
 	@Test
+	void chunkCachesAreLimitedTogether() throws Exception {
+		FlashbackTestWriter writer = new FlashbackTestWriter();
+		writer.segment().ticks(1);
+		for (int file = 0; file < 3; file++) {
+			writer.chunkCacheEntry(file, new byte[1000]);
+		}
+		try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(writer.write(dir.resolve("total.zip")).toFile())) {
+			assertEquals(0, new ChunkCache(zip, 10_000).validateAll(() -> false).errorCount());
+			ChunkCache.ValidationResult limited = new ChunkCache(zip, 2500).validateAll(() -> false);
+			assertEquals(1, limited.errorCount());
+			assertEquals("chunk_cache_size", limited.firstError());
+		}
+	}
+
+	@Test
 	void nextTickInsideASnapshotIsIgnored() throws Exception {
 		FlashbackTestWriter writer = new FlashbackTestWriter();
 		writer.segment().snapshot(NEXT_TICK, new byte[0]).snapshotGame(b(1)).game(b(2)).ticks(1);

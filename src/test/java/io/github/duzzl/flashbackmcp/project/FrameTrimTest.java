@@ -146,6 +146,8 @@ class FrameTrimTest {
 		assertEquals("ffmpeg", Ffmpeg.locate(null, "/nowhere", Ffmpeg.WELL_KNOWN, "Linux", p -> false), "left to the operating system");
 		assertEquals(Path.of("tools").resolve("ffmpeg.exe").toString(), Ffmpeg.locate(null, "tools", Ffmpeg.WELL_KNOWN, "Windows 11",
 				p -> p.getFileName().toString().equals("ffmpeg.exe") || p.startsWith("/opt")), "Windows looks for ffmpeg.exe on PATH only");
+		assertEquals(Path.of("my tools").resolve("ffmpeg.exe").toString(), Ffmpeg.locate(null, "\"my tools\"", Ffmpeg.WELL_KNOWN, "Windows 11",
+				Set.of(Path.of("my tools").resolve("ffmpeg.exe"))::contains), "Windows accepts quoted folders on PATH");
 		assertFalse(Ffmpeg.works(dir.resolve("no-ffmpeg").toString()));
 	}
 

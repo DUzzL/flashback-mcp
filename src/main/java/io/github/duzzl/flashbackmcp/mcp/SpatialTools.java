@@ -705,8 +705,8 @@ public final class SpatialTools {
 			json.addProperty("unloaded_chunks_from", before.unloadedColumns);
 			json.addProperty("unloaded_chunks_to", after.unloadedColumns);
 			if (!before.dimension.equals(after.dimension)) {
-				json.addProperty("warning", "Dimension changed between from_seconds (" + before.dimension
-						+ ") and to_seconds (" + after.dimension + "); block diff across dimensions is not meaningful.");
+				json.addProperty("warning", "Dimension changed between from_seconds (\"" + TextSanitizer.identifier(before.dimension)
+						+ "\") and to_seconds (\"" + TextSanitizer.identifier(after.dimension) + "\"); block diff across dimensions is not meaningful.");
 			}
 		}
 		JsonArray clusters = new JsonArray();

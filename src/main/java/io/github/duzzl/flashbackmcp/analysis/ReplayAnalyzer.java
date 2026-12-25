@@ -12,6 +12,7 @@ import io.github.duzzl.flashbackmcp.project.ReplayFiles;
 import io.github.duzzl.flashbackmcp.project.ReplayInfo;
 import io.github.duzzl.replaycore.analysis.EventCollector;
 import io.github.duzzl.replaycore.analysis.ReplayAnalysis;
+import io.github.duzzl.replaycore.project.AtomicFiles;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -19,7 +20,6 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -282,17 +282,20 @@ public final class ReplayAnalyzer {
 
 	public static void save(Path analysisDir, ReplayAnalysis analysis) throws IOException {
 		analysis.analyzerVersion = VERSION;
-		Files.createDirectories(analysisDir);
 		Path target = analysisDir.resolve(analysis.recordingKey + ".json").toAbsolutePath().normalize();
-		Path temp = analysisDir.resolve(analysis.recordingKey + ".json.tmp");
-		try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
-			GSON.toJson(analysis, writer);
-		}
-		synchronized (LOAD_LOCK) {
-			Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-			synchronized (MEMORY_CACHE) {
-				MEMORY_CACHE.remove(target);
+		Path temp = AtomicFiles.temp(target);
+		try {
+			try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
+				GSON.toJson(analysis, writer);
 			}
+			synchronized (LOAD_LOCK) {
+				AtomicFiles.replace(temp, target);
+				synchronized (MEMORY_CACHE) {
+					MEMORY_CACHE.remove(target);
+				}
+			}
+		} finally {
+			Files.deleteIfExists(temp);
 		}
 	}
 }

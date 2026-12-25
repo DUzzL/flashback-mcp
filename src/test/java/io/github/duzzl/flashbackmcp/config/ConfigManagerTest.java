@@ -59,6 +59,15 @@ class ConfigManagerTest {
 	}
 
 	@Test
+	void anImpossibleProjectFolderFallsBackToTheDefault() throws IOException {
+		// NUL is not allowed in paths on any system; Windows also refuses characters such as ? and *.
+		JsonConfig.Result<FlashbackMcpConfig> result = load("{\"paths\": {\"projectsDir\": \"a\\u0000b\"}}");
+
+		assertEquals("flashbackmcp/projects", result.config().paths.projectsDir);
+		assertTrue(anyContains(result.warnings(), "paths.projectsDir is not a valid path"), () -> result.warnings().toString());
+	}
+
+	@Test
 	void invalidValuesFallBackWithWarnings() throws IOException {
 		JsonConfig.Result<FlashbackMcpConfig> result = load("""
 				{

@@ -241,4 +241,19 @@ class BriefToolsTest {
 		assertTrue(BriefTools.clearBrief(brief, approvals), "clear_brief also gets rid of a corrupt brief");
 		assertEquals(6, BriefTools.storeBrief(brief, approvals, first).revision());
 	}
+
+	@Test
+	void clearingTheBriefWithdrawsTheShotApprovals(@org.junit.jupiter.api.io.TempDir Path folder) throws Exception {
+		Path brief = folder.resolve("brief.json");
+		Path file = folder.resolve("approvals.json");
+		BriefTools.storeBrief(brief, file, new JsonObject());
+		io.github.duzzl.replaycore.control.Approvals approvals = io.github.duzzl.replaycore.control.Approvals.load(file);
+		approvals.shots.put("r1/sh1", 1);
+		approvals.shotHashes.put("r1/sh1", "hash");
+		approvals.save(file);
+		assertTrue(BriefTools.clearBrief(brief, file));
+		io.github.duzzl.replaycore.control.Approvals after = io.github.duzzl.replaycore.control.Approvals.load(file);
+		assertTrue(after.shots.isEmpty(), "they were approved with the brief's settings");
+		assertTrue(after.shotHashes.isEmpty());
+	}
 }

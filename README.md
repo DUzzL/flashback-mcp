@@ -90,7 +90,7 @@ After `open_replay`, the spatial tools work on the loaded world at a replay time
 
 ### Shots and plans
 
-`plan_from_brief` turns the brief into shots. `add_shot`, `update_shot`, `remove_shot` and `set_plan` edit the plan by hand. Shot types: `static`, `dolly`, `path`, `orbit`, `establishing`, `follow`, `over_shoulder` (`follow` and `over_shoulder` work for players only). One plan holds the shots of all replays of a project; each shot names its `replay_id`.
+`plan_from_brief` turns the brief into shots. `add_shot`, `update_shot`, `remove_shot` and `set_plan` edit the plan by hand. Shot types: `static`, `dolly`, `path`, `orbit`, `establishing`, `follow`, `over_shoulder`, `track` (`follow` and `over_shoulder` work for players only, `track` also for moving mobs, vehicles and items). One plan holds the shots of all replays of a project; each shot names its `replay_id`.
 
 A plan is made in **video time**; Flashback keys every keyframe by **replay tick** (1/20 s). Flashback MCP converts between the two: the replay-to-video mapping becomes a Flashback timelapse track, camera keyframes are placed at the matching replay ticks, and times are rounded to 50 ms. Each shot is checked against the world (camera inside blocks, in fluids, in the dark, in unloaded chunks, target hidden); the problems are hints, the preview is what counts. `preview_shot` and `preview_plan` render a few frames per shot exactly as the export will look.
 
@@ -125,7 +125,7 @@ Approvals happen in the chat: the model shows you the brief or the shots and cal
 
 ### Render instance mode
 
-To keep playing while videos render, run a second client just for rendering and set `"renderInstanceMode": true` in its `config/flashbackmcp.json`. That client does not pause when its window loses focus and shows Flashback's replay list instead of the title screen (at start and after a replay closes). Give the two clients different `server.port` values if both have Flashback MCP installed.
+To keep playing while videos render, run a second client just for rendering and set `"renderInstanceMode": true` in its `config/flashbackmcp.json`. That client does not pause when its window loses focus and shows Flashback's replay list instead of the title screen (at start and after a replay closes). Give the two clients different `server.port` values if both have Flashback MCP installed (or set the environment variable `FLASHBACKMCP_PORT` for one of them). Keep the clients in separate game folders, or at least give them different `paths.projectsDir` values: two games must not work on the same project at the same time.
 
 ## Example sessions
 
@@ -155,7 +155,7 @@ To keep playing while videos render, run a second client just for rendering and 
 |---|---|---|
 | `configVersion` | `1` | Format version of the file; leave as is |
 | `server.port` | `25596` | Port on 127.0.0.1 (1024–65535; the address cannot be changed) |
-| `server.allowedOrigins` | `[]` | Browser origins (`scheme://host[:port]`) allowed to call the server |
+| `server.allowedOrigins` | `[]` | Origins (`scheme://host[:port]`) of non-browser clients that send an `Origin` header. Browser pages cannot use the server. |
 | `server.maxRequestBytes` | `1048576` | Largest accepted request body |
 | `server.toolProfile` | `standard` | `standard` lists the tools needed to make videos; `full` adds the low-level and diagnostic ones (see Tools) |
 | `server.structuredContent` | `false` | Also send every result as MCP `structuredContent` (the same JSON is always in the text block) |
@@ -169,6 +169,7 @@ To keep playing while videos render, run a second client just for rendering and 
 | `analysis.positionSampleSeconds` | `0.5` | How often player positions are sampled |
 | `analysis.blockClusterRadius` | `16` | Block changes closer than this (blocks) form one building area |
 | `analysis.blockClusterGapSeconds` | `30` | A pause longer than this starts a new building area |
+| `analysis.strictOpenCheck` | `true` | Open only replays whose every packet could be checked. Set `false` for your own recordings from modded servers (voice chat, map mods, custom items): unsafe text, resource pack pushes and damaged chunk caches are still refused |
 | `analysis.eventWeights` | see file | Weight of each event kind in scene scores |
 | `analysis.sceneTypeWeights` | see file | Multiplier per scene type |
 | `jobs.maxActiveJobs` | `8` | Queued or running jobs at most |
@@ -177,7 +178,7 @@ To keep playing while videos render, run a second client just for rendering and 
 
 ## Tools
 
-49 tools in the `standard` profile, 55 with `server.toolProfile` `full`. Every tool description says what it needs and returns; these are the short versions.
+53 tools in the `standard` profile, 59 with `server.toolProfile` `full`. Every tool description says what it needs and returns; these are the short versions.
 
 **Server and jobs**
 
@@ -218,6 +219,8 @@ To keep playing while videos render, run a second client just for rendering and 
 | `get_overview` | Players, event counts, markers and scored scenes |
 | `get_scene` | One scene: time range, bounds, actors, events, player paths |
 | `get_entities_at` | Player positions and involved entities at a replay time |
+| `get_entity_path` | Sampled path of a player or another moving entity |
+| `find_hotspots` | Where and when the most happened, also away from the recording player |
 | `find_events` | Events filtered by type, actor, time and area; with `render_output` also their video times |
 
 **Spatial and vision** (need an open replay)
@@ -227,10 +230,12 @@ To keep playing while videos render, run a second client just for rendering and 
 | `find_landmarks` | Biome areas, structure signs and groups of mobs in the loaded world |
 | `get_loaded_area` | Which chunks the replay contains at a time, as bounds and a text map |
 | `find_blocks` | Counts and locates blocks or tags in an area, with clusters |
+| `find_block_changes` | What was built or broken in an area between two times (job) |
 | `find_open_space` | Caves and halls with room for a camera |
 | `describe_environment` | Biome, ground, ceiling, setting, notable and common blocks around a point or scene |
 | `get_top_down_map` | Map image of an area with the analysis' player paths |
 | `camera_candidates` | Free camera positions with line of sight to a target, for a shot type |
+| `check_camera` | Checks cameras without rendering: walls, view of the target, light, framing |
 | `screenshot` | One frame through Flashback's exporter |
 | `contact_sheet` | Several frames (cameras or times) in one numbered image |
 | `get_image` | An image produced earlier, by its ID |
@@ -242,7 +247,7 @@ To keep playing while videos render, run a second client just for rendering and 
 | `list_presets` | The four presets and the default brief each expands to |
 | `set_brief` | Sets the project's brief (preset plus overrides); withdraws its approval |
 | `get_brief` | The brief as given and expanded, its revision and whether it is approved |
-| `clear_brief` | Removes the brief and its approval |
+| `clear_brief` | Removes the brief, its approval and the approvals of the shots |
 
 **Plan**
 
@@ -293,18 +298,19 @@ What the mod does to protect your game and files:
 - Replay files are treated as untrusted input: the reader bounds counts, lengths and sizes and can be cancelled; archives with unsafe or colliding entry names or damaged metadata are refused.
 - A working copy is only opened (also for previews and renders) after an analysis found no chat, title, boss bar or player list text that expands too far to render safely; otherwise it is refused.
 - Text from replays (player names, chat, world and marker names, ...) is cleaned and marked as untrusted data in results (quoted, or in fields ending in `_untrusted`). Approvals only count when they come from you in the chat.
+- Tool results go to the AI provider of your MCP client: names and chat from replays, images, server names, and file paths, which can contain your computer's user name. Do not connect a client you would not show these to.
+- Approvals are a rule for the model, not a lock: the mod checks that the approved revision is what renders, but it cannot tell whether you really wrote the words the model passes on. Let your MCP client ask before `approve_brief`, `approve_shots` and `render` if you want to be certain.
 - Every export setting is checked against Flashback's runtime lists before an export starts. ffmpeg is started with an argument list, never through a shell.
 
 ## Limitations
 
-- Minecraft 26.4 only. Tested with Flashback 0.50.0 only: newer versions are accepted at load time, but Flashback has no public API and Flashback MCP calls its internals, so another version may break it. There is no runtime check of the Flashback version.
+- Minecraft 26.4 only. Tested with Flashback 0.50.0 only: newer versions are accepted at load time, but Flashback has no public API and Flashback MCP calls its internals, so another version may break it. A version other than the tested one is reported as a warning in the log and in `server_info`.
 - No audio: videos are exported without sound, whatever Flashback's own setting is. `audio: true` is refused.
 - `render_preset` is only `"default"` plus overrides; there are no named encoding presets.
 - Exports block the game they run in (Flashback's export screen takes over). Use a render instance to keep playing. Render instance mode has not been checked in a real client yet.
-- Flashback shows its "Export done" notice after each of Flashback MCP's exports.
 - A replay only contains the chunks the recording player had loaded. Everything else renders as empty sky or void; `get_loaded_area` shows the limits.
 - `brightness` is on/off (night vision). There is no render distance or cloud setting.
-- Non-player entities are only located at event times; players are sampled continuously.
+- Players and moving entities are sampled continuously; other entities are only located at event times.
 - Flashback is "all rights reserved" (by Moulberry). Flashback MCP contains no Flashback code, does not bundle Flashback and does not use files from Flashback's jar (such as its ffmpeg); it only calls Flashback at runtime.
 
 ## Troubleshooting
@@ -315,7 +321,7 @@ What the mod does to protect your game and files:
 | `403 Forbidden` | The client sends an `Origin` header; add that origin to `server.allowedOrigins`. A wrong `Host` header is refused too. |
 | "Unsupported protocol version" | The MCP client uses a protocol version the server does not know; supported: 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26. |
 | Replay cannot be added ("Flashback cannot play it in this game") | It was recorded with another Minecraft version (network protocol). Record with 26.4. |
-| `open_replay` refused: "does not open this replay" | The playback check found text in the replay that could freeze the game. Such replays are not opened, also not for previews or renders. |
+| `open_replay` refused: "does not open this replay" | The playback check found text that could freeze the game, or data it could not check. For your own recordings from modded servers, set `analysis.strictOpenCheck` to `false`. |
 | "ffmpeg ... does not run" / "ffmpeg could not be started" | Install ffmpeg (e.g. Homebrew) or set `paths.ffmpegPath`, or use `separate_files`, or change the plan so it renders in one part. |
 | "cannot export while the game is in exclusive fullscreen" | Leave exclusive fullscreen (F11), then render again. |
 | "The game is paused (pause menu open)" | Close the pause menu and turn off pause on lost focus (F3+P), or use a render instance. |
@@ -332,6 +338,8 @@ git clone https://github.com/DUzzL/mcp-core.git "../MCP Core"   # once: the shar
 (cd "../MCP Core" && ./gradlew publishToMavenLocal)   # once, and after every update of MCP Core
 ./gradlew build
 ```
+
+On Windows, run the commands in Git Bash, or use `gradlew.bat` instead of `./gradlew`.
 
 The jar is written to `build/libs/flashback-mcp-<version>.jar`. `./gradlew test` runs the unit tests, `./gradlew runClient` starts a development client with Flashback and Fabric API (game folder `run/`). Flashback is resolved from the Modrinth maven at compile time and is not included in the jar.
 

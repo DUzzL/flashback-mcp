@@ -287,6 +287,7 @@ public final class FlashbackReader implements Closeable {
 		caches.sort(Comparator.comparing(ZipEntry::getName));
 		content.update("chunk_caches\n".getBytes(StandardCharsets.UTF_8));
 		byte[] buffer = new byte[1 << 16];
+		long allBytes = 0;
 		for (ZipEntry entry : caches) {
 			if (cancelled.getAsBoolean() || Thread.currentThread().isInterrupted()) {
 				throw new InterruptedException("Cancelled");
@@ -305,6 +306,11 @@ public final class FlashbackReader implements Closeable {
 					if (totalBytes > ChunkCache.MAX_FILE_BYTES) {
 						throw new IOException("Invalid chunk-cache file: larger than "
 								+ (ChunkCache.MAX_FILE_BYTES >> 20) + " MiB uncompressed");
+					}
+					allBytes += read;
+					if (allBytes > ChunkCache.MAX_TOTAL_BYTES) {
+						throw new IOException("Invalid chunk-cache files: together larger than "
+								+ (ChunkCache.MAX_TOTAL_BYTES >> 30) + " GiB uncompressed");
 					}
 					entryDigest.update(buffer, 0, read);
 					crc.update(buffer, 0, read);
